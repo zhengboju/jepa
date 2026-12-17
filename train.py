@@ -72,5 +72,7 @@ def main():
             val=evaluate(m,d,'val');logs.append(dict(step=step,mean_train_loss=trainloss/step,val=val)); print(step,'validation action RMSE',val['rmse_px'],flush=True)
             if val['rmse_px']<best:
                 best=val['rmse_px'];torch.save(dict(model=m.state_dict(),width=a.width,variant=a.variant,seed=a.seed,step=step,mean=d.mu.tolist(),std=d.sd.tolist()),ck)
+    # Save the actual final iterate BEFORE restoring the validation-selected best.
+    torch.save(dict(model=m.state_dict(),width=a.width,variant=a.variant,seed=a.seed,step=a.steps,mean=d.mu.tolist(),std=d.sd.tolist()), a.out/'last.pt')
     state=torch.load(ck,map_location=a.device,weights_only=True);m.load_state_dict(state['model']);result=dict(args={k:str(v) if isinstance(v,Path) else v for k,v in vars(a).items()},torch=str(torch.__version__),params=sum(p.numel() for p in m.parameters()),best_step=state['step'],history=logs,test=evaluate(m,d,'test'));(a.out/'results.json').write_text(json.dumps(result,indent=2),encoding='utf8');print(json.dumps(result['test']),flush=True)
 if __name__=='__main__':main()

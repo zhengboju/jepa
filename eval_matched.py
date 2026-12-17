@@ -54,7 +54,7 @@ def load_model(path):
     c = torch.load(path, map_location='cpu', weights_only=True)
     m = Net(c['width']).eval()
     m.load_state_dict(c['model'])
-    return m, np.asarray(c['mean']), np.asarray(c['std'])
+    return m, np.asarray(c['mean']), np.asarray(c['std']), c['step']
 
 
 @torch.inference_mode()
@@ -63,6 +63,7 @@ def main():
     p.add_argument('--data', type=Path, default=Path('data'))
     p.add_argument('--run', type=Path, required=True, help='smoke directory with sadl/ and no-supply/')
     p.add_argument('--split', choices=['val', 'test'], default='val')
+    p.add_argument('--checkpoint', choices=['best','last'], default='best')
     p.add_argument('--json', type=Path, required=True)
     a = p.parse_args()
     torch.set_num_threads(1)
@@ -71,7 +72,7 @@ def main():
     imgs = np.load(a.data/'images.npy', mmap_mode='r')
     actions = np.load(a.data/'actions.npy'); ends = np.load(a.data/'ends.npy')
     ids = json.loads((a.data/'split.json').read_text())[a.split]
-    models = {k: load_model(a.run/k/'best.pt') for k in ('sadl', 'no-supply')}
+    models = {k: load_model(a.run/k/(a.checkpoint+'.pt')) for k in ('sadl', 'no-supply')}
     rows = []; env = gym.make('gym_pusht/PushT-v0', obs_type='pixels'); b = env.unwrapped
     try:
         env.reset(seed=0)
@@ -81,7 +82,7 @@ def main():
             for key in ['expert', 'hold', *models]:
                 obs = reset_recorded(env, states[t]); peak = initial
                 if key in models:
-                    m, mu, sd = models[key]; g = m.encode(goal_img)[1]
+                    m, mu, sd, _ = models[key]; g = m.encode(goal_img)[1]
                 for step in range(G):
                     if key == 'expert': action = actions[t+step]
                     elif key == 'hold': action = states[t, :2]
@@ -102,7 +103,7 @@ def main():
         env.close()
     if not rows: raise RuntimeError('No eligible windows')
     means = {k: {'hits':sum(r['scores'][k]['success'] for r in rows), **{s:float(np.mean([r['scores'][k][s] for r in rows])) for s in ('peak','gain','final')}} for k in rows[0]['scores']}
-    summary = dict(split=a.split, eligible=len(rows), skipped=len(ids)-len(rows), budget=G,
+    summary = dict(checkpoint=a.checkpoint, steps={k: v[3] for k,v in models.items()}, split=a.split, eligible=len(rows), skipped=len(ids)-len(rows), budget=G,
                    mean_initial=float(np.mean([r['initial'] for r in rows])), policies=means)
     a.json.write_text(json.dumps(dict(summary=summary,rows=rows),indent=2), encoding='utf8')
     print(json.dumps(summary, indent=2))
