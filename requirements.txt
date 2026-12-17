@@ -1,8 +1,9 @@
-numpy==1.26.4
+# Simulator dependencies installed by setup_rollout.sh (torch and numpy are inherited).
+# Do not add gym-pusht here: its GUI OpenCV dependency is handled explicitly.
 numcodecs==0.13.1
-opencv-python==4.10.0.84
-gym-pusht==0.1.5
+opencv-python-headless==4.10.0.84
 gymnasium==1.1.1
 pygame==2.6.1
 pymunk==6.6.0
 shapely==2.0.7
+scikit-image==0.25.2

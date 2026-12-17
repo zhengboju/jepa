@@ -16,12 +16,19 @@ bash smoke.sh
 
 卡 0 跑 `sadl`，卡 1 跑 `no-supply`，两者相同随机种子 7、相同采样和训练步数。输出在每次新建的 `smoke.XXXXXX/` 下；`SMOKE_OK` 表示两个作业都写出了 `best.pt` 和 `results.json`，不等于取得闭环成功。用 `tail -f smoke.XXXXXX/sadl.log` 查看对应作业。
 
+## 在无显示器容器里评估已有短测权重（不重训）
+
+```bash
+bash evaluate_smoke.sh smoke.XXXXXX   # 替换为已有的短测目录
+```
+
+脚本创建独立的 `.venv-rollout-headless`，继承已有的 PyTorch、锁住当前 NumPy 版本，不清理旧 venv 或基础 conda 环境。使用 headless OpenCV 替代 gym-pusht 元数据中声明的 GUI 发行包；首次需能访问 pip 源。`HEADLESS_OK` 表示已确认 OpenCV 无 GUI 且模拟器能 reset/step。一旦环境通过检查，脚本用 CPU 回放专家动作，再跑两个模型各 30 回合，结果写到短测目录内新的 `eval.XXXXXX/` 中。
+
 ## 正式实验（可选，短测通过之后）
 
 ```bash
-python -m venv --system-site-packages .venv-rollout
-source .venv-rollout/bin/activate
-python -m pip install -r requirements.txt
+bash setup_rollout.sh
+source .venv-rollout-headless/bin/activate
 SEEDS='7 19 31' STEPS=8000 BATCH=128 WIDTH=32 RUNS=./gpu_runs bash run_h20.sh
 ```
 
