@@ -1,0 +1,8 @@
+numpy==1.26.4
+numcodecs==0.13.1
+opencv-python==4.10.0.84
+gym-pusht==0.1.5
+gymnasium==1.1.1
+pygame==2.6.1
+pymunk==6.6.0
+shapely==2.0.7
